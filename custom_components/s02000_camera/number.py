@@ -28,6 +28,10 @@ async def async_setup_entry(
             S02000SoundSensitivityNumber(coordinator),
             S02000MicGainNumber(coordinator),
             S02000SpeakerVolumeNumber(coordinator),
+            S02000IspNumber(coordinator, "brightness", "ISP Brightness", "mdi:brightness-6"),
+            S02000IspNumber(coordinator, "contrast", "ISP Contrast", "mdi:contrast-circle"),
+            S02000IspNumber(coordinator, "saturation", "ISP Saturation", "mdi:palette"),
+            S02000IspNumber(coordinator, "sharpness", "ISP Sharpness", "mdi:image-filter-hdr"),
         ]
     )
 
@@ -211,3 +215,35 @@ class S02000SpeakerVolumeNumber(
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_set_volume(value / 100.0)
+
+
+class S02000IspNumber(CoordinatorEntity[S02000CameraCoordinator], NumberEntity):
+    """Camera ISP picture control (-50..50)."""
+
+    _attr_has_entity_name = True
+    _attr_native_min_value = -50
+    _attr_native_max_value = 50
+    _attr_native_step = 5
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(
+        self,
+        coordinator: S02000CameraCoordinator,
+        param: str,
+        name: str,
+        icon: str,
+    ) -> None:
+        super().__init__(coordinator)
+        self._param = param
+        self._data_key = f"isp_{param}"
+        self._attr_name = name
+        self._attr_icon = icon
+        self._attr_unique_id = f"{coordinator.entry.entry_id}_isp_{param}"
+        self._attr_device_info = coordinator.device_info
+
+    @property
+    def native_value(self) -> float:
+        return float((self.coordinator.data or {}).get(self._data_key, 0))
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_set_isp(self._param, int(value))
