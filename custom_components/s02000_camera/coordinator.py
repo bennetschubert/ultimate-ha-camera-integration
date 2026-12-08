@@ -139,6 +139,15 @@ class S02000CameraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 resp.raise_for_status()
                 self.async_set_updated_data(await resp.json(content_type=None))
 
+    async def async_set_ir_led(self, enabled: bool) -> None:
+        val = 1 if enabled else 0
+        async with asyncio.timeout(5):
+            async with self._session.post(
+                f"{self.base_url}/api/ir_led?enabled={val}"
+            ) as resp:
+                resp.raise_for_status()
+                self.async_set_updated_data(await resp.json(content_type=None))
+
     async def async_ptz_dir(self, direction: str, steps: int | None = None) -> None:
         step_val = steps if steps is not None else self.ptz_steps
         async with asyncio.timeout(5):
