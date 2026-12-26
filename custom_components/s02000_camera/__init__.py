@@ -21,6 +21,13 @@ _LOGGER = logging.getLogger(__name__)
 
 SERVICE_SHOW_PIP = "show_pip"
 SERVICE_CLEANUP_RECORDINGS = "cleanup_recordings"
+SERVICE_SET_PRELOAD_STREAM = "set_preload_stream"
+SET_PRELOAD_STREAM_SCHEMA = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("preload_stream"): cv.boolean,
+    }
+)
 CLEANUP_RECORDINGS_SCHEMA = vol.Schema(
     {
         vol.Optional("directory", default="/media/baby_clips"): cv.string,
@@ -189,6 +196,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             SERVICE_CLEANUP_RECORDINGS,
             _handle_cleanup_recordings,
             schema=CLEANUP_RECORDINGS_SCHEMA,
+        )
+
+    if not hass.services.has_service(DOMAIN, SERVICE_SET_PRELOAD_STREAM):
+
+        async def _handle_set_preload_stream(call: ServiceCall) -> None:
+            entity_id: str = call.data["entity_id"]
+            preload: bool = call.data["preload_stream"]
+            try:
+                from homeassistant.components.camera import DATA_CAMERA_PREFS
+            except ImportError:
+                DATA_CAMERA_PREFS = "camera_prefs"  # type: ignore[assignment]
+            prefs = hass.data.get(DATA_CAMERA_PREFS)
+            if prefs is None:
+                _LOGGER.warning("Camera preferences store not available")
+                return
+            await prefs.async_update(entity_id, preload_stream=preload)
+            _LOGGER.info("Set preload_stream=%s for %s", preload, entity_id)
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_SET_PRELOAD_STREAM,
+            _handle_set_preload_stream,
+            schema=SET_PRELOAD_STREAM_SCHEMA,
         )
 
     return True

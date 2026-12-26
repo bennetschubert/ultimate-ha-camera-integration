@@ -79,3 +79,20 @@ cleanup_recordings:
         number:
           min: 0
           max: 100000
+
+set_preload_stream:
+  name: Set Camera Preload Stream
+  description: Dynamically enable or disable preload_stream for a camera entity so the RTSP stream only stays open when needed.
+  fields:
+    entity_id:
+      name: Camera Entity
+      required: true
+      selector:
+        entity:
+          domain: camera
+    preload_stream:
+      name: Preload Stream
+      description: Whether Home Assistant should keep the RTSP stream preloaded.
+      required: true
+      selector:
+        boolean:
